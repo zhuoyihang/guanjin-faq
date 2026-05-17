@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>观锦餐厅 · 大众点评「问大家」优化方案</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+        }
+        .container { max-width: 960px; margin: 0 auto; }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: #fff;
+            border-radius: 16px;
+            padding: 40px;
+            margin-bottom: 24px;
+        }
+        .header h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; letter-spacing: 1px; }
+        .header .subtitle { font-size: 15px; color: rgba(255,255,255,.7); }
+        .header .brand { font-size: 13px; color: rgba(255,255,255,.5); margin-top: 12px; }
+
+        /* Store cards */
+        .store-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        @media (max-width: 768px) { .store-row { grid-template-columns: 1fr; } }
+        .store-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 1px 4px rgba(0,0,0,.06);
+        }
+        .store-card .name { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+        .store-card .meta { font-size: 13px; color: #999; margin-bottom: 8px; }
+        .store-card .score { display: inline-flex; align-items: center; gap: 6px; }
+        .store-card .score .stars { color: #f5a623; }
+        .store-card .score .num { font-weight: 700; color: #f5a623; }
+        .store-card .score .price { color: #999; margin-left: 8px; }
+        .store-card .rank { display: inline-block; background: #fff7e6; color: #d48806; font-size: 12px; padding: 2px 8px; border-radius: 10px; margin-top: 6px; }
+
+        /* Section */
+        .section { background: #fff; border-radius: 12px; padding: 28px; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+        .section-title {
+            font-size: 20px; font-weight: 700; margin-bottom: 20px;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .section-title .icon { font-size: 22px; }
+        .section-title .tag {
+            font-size: 12px; font-weight: 400;
+            background: #e8f4ff; color: #1a73e8;
+            padding: 2px 10px; border-radius: 10px;
+            margin-left: 6px;
+        }
+
+        /* Summary stats */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        @media (max-width: 768px) { .summary-grid { grid-template-columns: 1fr; } }
+        .summary-card {
+            background: #fafafa;
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+        }
+        .summary-card .num { font-size: 28px; font-weight: 700; color: #0f3460; }
+        .summary-card .label { font-size: 13px; color: #999; margin-top: 4px; }
+
+        /* Q&A table */
+        .qa-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        .qa-table th {
+            text-align: left; padding: 10px 12px;
+            background: #f8f9fa; font-weight: 600;
+            border-bottom: 2px solid #e9ecef;
+            white-space: nowrap;
+        }
+        .qa-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #eee;
+            vertical-align: top;
+        }
+        .qa-table tr:hover td { background: #fafafa; }
+        .qa-table .q-text { font-weight: 500; color: #1a1a2e; }
+        .qa-table .note-text { font-size: 13px; color: #666; }
+        .qa-table .status-tag {
+            display: inline-block;
+            font-size: 11px; padding: 2px 8px; border-radius: 8px;
+            white-space: nowrap;
+        }
+        .status-existing { background: #e8f5e9; color: #2e7d32; }
+        .status-missing { background: #fce4ec; color: #c62828; }
+        .status-improve { background: #fff3e0; color: #e65100; }
+        .status-partial { background: #e3f2fd; color: #1565c0; }
+
+        /* Detail tags in table */
+        .cell-stores {
+            display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px;
+        }
+        .cell-stores .shop-tag {
+            font-size: 11px; padding: 1px 6px; border-radius: 4px;
+            background: #f0f0f0; color: #666;
+        }
+        .shop-tag.tianlang { border-left: 3px solid #e91e63; }
+        .shop-tag.tianfuxingu { border-left: 3px solid #2196f3; }
+        .shop-tag.desheng { border-left: 3px solid #4caf50; }
+        .shop-tag.ok { background: #e8f5e9; color: #2e7d32; }
+        .shop-tag.miss { background: #fce4ec; color: #c62828; }
+
+        /* Suggested new Q&A */
+        .suggest-block {
+            background: linear-gradient(135deg, #f0f7ff 0%, #fff 100%);
+            border: 1px solid #d0e3f7;
+            border-radius: 10px;
+            padding: 16px 20px;
+            margin-bottom: 12px;
+        }
+        .suggest-block .q { font-weight: 600; color: #0f3460; font-size: 15px; margin-bottom: 6px; }
+        .suggest-block .a { font-size: 14px; color: #555; line-height: 1.7; }
+        .suggest-block .apply-to { font-size: 12px; color: #999; margin-top: 6px; }
+
+        /* Per-store detail */
+        .perstore-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        @media (max-width: 768px) { .perstore-grid { grid-template-columns: 1fr; } }
+        .perstore-card {
+            border-radius: 10px;
+            padding: 16px;
+        }
+        .perstore-card.tianlang { background: #fef2f5; border-left: 4px solid #e91e63; }
+        .perstore-card.tianfuxingu { background: #f0f7ff; border-left: 4px solid #2196f3; }
+        .perstore-card.desheng { background: #f1f8e9; border-left: 4px solid #4caf50; }
+        .perstore-card h4 { font-size: 14px; margin-bottom: 8px; }
+        .perstore-card ul { font-size: 13px; padding-left: 18px; color: #555; }
+        .perstore-card ul li { margin-bottom: 4px; }
+
+        /* Priority tag */
+        .priority-h { display: inline-block; background: #fce4ec; color: #c62828; font-size: 11px; padding: 1px 8px; border-radius: 8px; margin-right: 4px; }
+        .priority-m { display: inline-block; background: #fff3e0; color: #e65100; font-size: 11px; padding: 1px 8px; border-radius: 8px; margin-right: 4px; }
+        .priority-l { display: inline-block; background: #e8f5e9; color: #2e7d32; font-size: 11px; padding: 1px 8px; border-radius: 8px; margin-right: 4px; }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            font-size: 12px;
+            color: #aaa;
+            padding: 20px 0;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <!-- Header -->
+    <div class="header">
+        <h1>观锦餐厅 · 大众点评「问大家」优化方案</h1>
+        <div class="subtitle">三家门店现有问答梳理 &amp; 缺失内容补充 · 2026年5月</div>
+        <div class="brand">成都弯道超车文化传媒有限公司 · 运营优化</div>
+    </div>
+
+    <!-- Store Overview -->
+    <div class="store-row">
+        <div class="store-card">
+            <div class="name" style="color:#e91e63;">观锦餐厅(天廊店)</div>
+            <div class="meta">
+                <span class="score">
+                    <span class="stars">★★★★</span><span style="color:#f5a623;">☆</span>
+                    <span class="num">4.7</span>
+                    <span class="price">¥137/人</span>
+                </span>
+            </div>
+            <div class="rank">塔子山公园美食热门榜 · 第1名</div>
+        </div>
+        <div class="store-card">
+            <div class="name" style="color:#2196f3;">观锦餐厅(天府新谷店)</div>
+            <div class="meta">
+                <span class="score">
+                    <span class="stars">★★★★</span><span style="color:#f5a623;">☆</span>
+                    <span class="num">4.7</span>
+                    <span class="price">¥136/人</span>
+                </span>
+            </div>
+            <div class="rank">石羊场川菜销量榜 · 第3名</div>
+        </div>
+        <div class="store-card">
+            <div class="name" style="color:#4caf50;">观锦餐厅(德商国际店)</div>
+            <div class="meta">
+                <span class="score">
+                    <span class="stars">★★★★★</span>
+                    <span class="num">4.8</span>
+                    <span class="price">¥159/人</span>
+                </span>
+            </div>
+            <div class="rank">孵化园川菜热门榜 · 第2名</div>
+        </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="summary-grid">
+        <div class="summary-card">
+            <div class="num">15+</div>
+            <div class="label">已有问答主题</div>
+        </div>
+        <div class="summary-card">
+            <div class="num">25</div>
+            <div class="label">待回答 / 需补充</div>
+        </div>
+        <div class="summary-card">
+            <div class="num">3</div>
+            <div class="label">门店统一适配</div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- Part 1: Existing Q&A Status -->
+    <!-- ============================================================ -->
+    <div class="section">
+        <div class="section-title">
+            <span class="icon">📋</span> 一、各店现有问答概览
+            <span class="tag">已有内容</span>
+        </div>
+        <p style="font-size:14px;color:#666;margin-bottom:16px;">
+            三家门店目前共享大量问答内容（大众点评的「问大家」机制会将同类问题聚合）。
+            下图标注各问题在三家店的状态：
+            <span class="status-tag status-existing">已有</span> 已有回答 /
+            <span class="status-tag status-improve">需完善</span> 回答不完整或有矛盾 /
+            <span class="status-tag status-missing">缺失</span> 无此问答
+        </p>
+
+        <div class="perstore-grid">
+            <div class="perstore-card tianlang">
+                <h4>🟠 天廊店</h4>
+                <ul>
+                    <li>✅ 包间信息（数量、最大容纳、低消）</li>
+                    <li>✅ 无包间费、无服务费</li>
+                    <li>✅ 有机麻</li>
+                    <li>✅ 停车挂钩（免费2小时·仁和新城）</li>
+                    <li>⚠️ 酒水政策有矛盾回答</li>
+                    <li>❌ 无本店专属停车/电梯指引</li>
+                    <li>❌ 宝宝椅未提及</li>
+                    <li>❌ KTV未回答</li>
+                    <li>❌ 婚宴/生日布置细节未说明</li>
+                    <li>❌ 预制菜问题未回答</li>
+                </ul>
+            </div>
+            <div class="perstore-card tianfuxingu">
+                <h4>🔵 天府新谷店</h4>
+                <ul>
+                    <li>✅ 包间信息（数量、最大容纳、低消）</li>
+                    <li>✅ 无包间费、无服务费</li>
+                    <li>✅ 有机麻</li>
+                    <li>✅ 停车挂钩（免费2小时·仁和新城）</li>
+                    <li>⚠️ 酒水政策有矛盾回答</li>
+                    <li>❌ 无本店专属停车/电梯指引</li>
+                    <li>❌ 宝宝椅未提及</li>
+                    <li>❌ KTV未回答</li>
+                    <li>❌ 婚宴/生日布置细节未说明</li>
+                    <li>❌ 预制菜问题未回答</li>
+                </ul>
+            </div>
+            <div class="perstore-card desheng">
+                <h4>🟢 德商国际店</h4>
+                <ul>
+                    <li>✅ 包间信息（数量、最大容纳、低消）</li>
+                    <li>✅ 无包间费、无服务费</li>
+                    <li>✅ 有机麻</li>
+                    <li>✅ 停车挂钩（免费2小时·仁和新城）</li>
+                    <li>⚠️ 酒水政策有矛盾回答</li>
+                    <li>❌ 无本店专属停车/电梯指引</li>
+                    <li>❌ 宝宝椅未提及</li>
+                    <li>❌ KTV未回答</li>
+                    <li>❌ 婚宴/生日布置细节未说明</li>
+                    <li>❌ 预制菜问题未回答</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- Part 2: Full Q&A Checklist -->
+    <!-- ============================================================ -->
+    <div class="section">
+        <div class="section-title">
+            <span class="icon">✅</span> 二、完整问答清单
+            <span class="tag">三店通用</span>
+        </div>
+        <p style="font-size:14px;color:#666;margin-bottom:12px;">
+            以下按主题分类，标注每项在各店的状态及优化建议。「已有」表示该店此问题已有回答存在。
+        </p>
+
+        <table class="qa-table">
+            <thead>
+                <tr>
+                    <th style="width:32%;">问题</th>
+                    <th style="width:28%;">当前状态</th>
+                    <th style="width:40%;">优化建议 / 推荐回答</th>
+                </tr>
+            </thead>
+            <tbody>
+
+                <!-- 包间 -->
+                <tr style="background:#fafafa;">
+                    <td colspan="3" style="font-weight:600;padding:10px 12px;color:#0f3460;">🏠 包间服务</td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">包间有几个？最大能坐多少人？</span></td>
+                    <td>
+                        <span class="status-tag status-existing">已有</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang ok">天廊</span>
+                            <span class="shop-tag tianfuxingu ok">天府新谷</span>
+                            <span class="shop-tag desheng ok">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text">已有回答（10个包间，最大20人）。建议删去矛盾信息（有说22-23人有说40人），统一官方口径。</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">包间有最低消费吗？</span></td>
+                    <td>
+                        <span class="status-tag status-improve">需完善</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang ok">天廊</span>
+                            <span class="shop-tag tianfuxingu ok">天府新谷</span>
+                            <span class="shop-tag desheng ok">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text">现有回答矛盾（有的说无低消，有的说688/2400）。<br>建议统一：小包（4-6人）低消XXX元，大包（12-16人）低消XXX元，前台可查询具体包间。</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">包间收包间费/服务费吗？</span></td>
+                    <td>
+                        <span class="status-tag status-existing">已有</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang ok">天廊</span>
+                            <span class="shop-tag tianfuxingu ok">天府新谷</span>
+                            <span class="shop-tag desheng ok">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text">已有回答：不收包间费、无服务费。此回答可保留。</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">包间有独立卫生间吗？</span></td>
+                    <td>
+                        <span class="status-tag status-missing">缺失</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang miss">天廊</span>
+                            <span class="shop-tag tianfuxingu miss">天府新谷</span>
+                            <span class="shop-tag desheng miss">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text"><span class="priority-h">高优</span>新增。部分顾客在意私密性，需核实后补充。</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">包间可以拼桌/加位吗？</span></td>
+                    <td>
+                        <span class="status-tag status-partial">部分有</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang ok">天廊</span>
+                            <span class="shop-tag tianfuxingu ok">天府新谷</span>
+                            <span class="shop-tag desheng ok">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text">已有用户问"四人间能否加位"，缺乏统一回答。建议明确：包间最多可加X位/加收X元餐具费。</span></td>
+                </tr>
+
+                <!-- 设施 -->
+                <tr style="background:#fafafa;">
+                    <td colspan="3" style="font-weight:600;padding:10px 12px;color:#0f3460;">🎯 设施与服务</td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">包间有麻将/机麻吗？</span></td>
+                    <td>
+                        <span class="status-tag status-existing">已有</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang ok">天廊</span>
+                            <span class="shop-tag tianfuxingu ok">天府新谷</span>
+                            <span class="shop-tag desheng ok">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text">已有回答：有机麻，可移动。建议补充：需提前预订告知。</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">包间有KTV吗？</span></td>
+                    <td>
+                        <span class="status-tag status-missing">缺失</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang miss">天廊</span>
+                            <span class="shop-tag tianfuxingu miss">天府新谷</span>
+                            <span class="shop-tag desheng miss">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text"><span class="priority-h">高优</span>已有用户提问但一直未回答。核实后补充：有/无，如果有的话需要提前预订。</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">有宝宝椅/儿童座椅吗？</span></td>
+                    <td>
+                        <span class="status-tag status-missing">缺失</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang miss">天廊</span>
+                            <span class="shop-tag tianfuxingu miss">天府新谷</span>
+                            <span class="shop-tag desheng miss">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text"><span class="priority-h">高优</span>顾客明确问到的需求。如果有，需补充数量限制和是否需要提前预订。</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">有WiFi吗？密码多少？</span></td>
+                    <td>
+                        <span class="status-tag status-missing">缺失</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang miss">天廊</span>
+                            <span class="shop-tag tianfuxingu miss">天府新谷</span>
+                            <span class="shop-tag desheng miss">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text"><span class="priority-m">中优</span>商务宴请场景常用需求，建议统一补充。</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">有吸烟区吗？全店禁烟吗？</span></td>
+                    <td>
+                        <span class="status-tag status-missing">缺失</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang miss">天廊</span>
+                            <span class="shop-tag tianfuxingu miss">天府新谷</span>
+                            <span class="shop-tag desheng miss">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text"><span class="priority-m">中优</span>是否设吸烟区/包间可吸烟，需核实后补充。</span></td>
+                </tr>
+
+                <!-- 停车 & 交通 -->
+                <tr style="background:#fafafa;">
+                    <td colspan="3" style="font-weight:600;padding:10px 12px;color:#0f3460;">🚗 停车与交通指引 <span style="font-weight:400;color:#c62828;font-size:13px;">← 重点升级项</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">停车方便吗？免费吗？</span></td>
+                    <td>
+                        <span class="status-tag status-improve">需完善</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang ok">天廊</span>
+                            <span class="shop-tag tianfuxingu ok">天府新谷</span>
+                            <span class="shop-tag desheng ok">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text">现有回答提到"凭小票免费2小时，停仁和新城"。<br>但此信息明显是针对天廊店，天府新谷店和德商国际店需要各自独立回答自家停车场。</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">【专属】车停哪个停车场？坐几号电梯？</span></td>
+                    <td>
+                        <span class="status-tag status-missing">缺失</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang miss">天廊</span>
+                            <span class="shop-tag tianfuxingu miss">天府新谷</span>
+                            <span class="shop-tag desheng miss">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text"><span class="priority-h">高优</span><br>三家店需要各自独立回答！这是当前最大的信息缺口：</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">天廊店：停车怎么走？</span></td>
+                    <td>
+                        <span class="status-tag status-missing">缺失</span>
+                        <div class="cell-stores"><span class="shop-tag tianlang miss">天廊</span></div>
+                    </td>
+                    <td><span class="note-text"><strong>推荐回答：</strong>停天廊广场地下停车场，坐D1电梯上3楼出电梯即到。凭消费小票免费停车X小时。</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">天府新谷店：停车怎么走？</span></td>
+                    <td>
+                        <span class="status-tag status-missing">缺失</span>
+                        <div class="cell-stores"><span class="shop-tag tianfuxingu miss">天府新谷</span></div>
+                    </td>
+                    <td><span class="note-text"><strong>推荐回答：</strong>停天府新谷地下停车场，坐5栋1单元电梯上4层出电梯即到。凭消费小票免费停车X小时。</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">德商国际店：停车怎么走？</span></td>
+                    <td>
+                        <span class="status-tag status-missing">缺失</span>
+                        <div class="cell-stores"><span class="shop-tag desheng miss">德商国际</span></div>
+                    </td>
+                    <td><span class="note-text"><strong>推荐回答：</strong>停德商国际A座地下停车场，坐A座电梯上1层出电梯即到。凭消费小票免费停车X小时。</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">附近有地铁站吗？</span></td>
+                    <td>
+                        <span class="status-tag status-missing">缺失</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang miss">天廊</span>
+                            <span class="shop-tag tianfuxingu miss">天府新谷</span>
+                            <span class="shop-tag desheng miss">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text"><span class="priority-l">低优</span>补充各店最近地铁站及步行时间。</span></td>
+                </tr>
+
+                <!-- 宴会 -->
+                <tr style="background:#fafafa;">
+                    <td colspan="3" style="font-weight:600;padding:10px 12px;color:#0f3460;">🎉 婚宴 / 生日 / 团建 / 商务宴请</td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">可以办生日宴/周岁宴吗？</span></td>
+                    <td>
+                        <span class="status-tag status-existing">已有</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang ok">天廊</span>
+                            <span class="shop-tag tianfuxingu ok">天府新谷</span>
+                            <span class="shop-tag desheng ok">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text">已有回答：可以办。但缺少细节。建议补充：布置服务、收费标准、是否需要提前预约等。</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">可以办婚宴/订婚宴吗？</span></td>
+                    <td>
+                        <span class="status-tag status-missing">缺失</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang miss">天廊</span>
+                            <span class="shop-tag tianfuxingu miss">天府新谷</span>
+                            <span class="shop-tag desheng miss">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text"><span class="priority-h">高优</span>观锦的装修风格很适合婚宴/订婚宴。<br>建议：可承接X桌以内婚宴/订婚宴，提供简单布置，详情致电商家。</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">可以布置求婚/纪念日场景吗？</span></td>
+                    <td>
+                        <span class="status-tag status-missing">缺失</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang miss">天廊</span>
+                            <span class="shop-tag tianfuxingu miss">天府新谷</span>
+                            <span class="shop-tag desheng miss">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text"><span class="priority-m">中优</span>补充：可协助布置，具体方案请致电前台沟通。</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">适合商务宴请吗？有配菜服务吗？</span></td>
+                    <td>
+                        <span class="status-tag status-improve">需完善</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang ok">天廊</span>
+                            <span class="shop-tag tianfuxingu ok">天府新谷</span>
+                            <span class="shop-tag desheng ok">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text">已有回答"适合商务宴请"。补充细节：可提供商务配餐服务，按人均预算配菜。</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">可以办公司团建/年会吗？</span></td>
+                    <td>
+                        <span class="status-tag status-partial">部分有</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang ok">天廊</span>
+                            <span class="shop-tag tianfuxingu ok">天府新谷</span>
+                            <span class="shop-tag desheng ok">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text">有用户提到的4桌包间适合年会。建议明确：可承接X人以内团建，有4桌连包/小型宴会厅。</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">生日布置收费吗？有蛋糕服务吗？</span></td>
+                    <td>
+                        <span class="status-tag status-missing">缺失</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang miss">天廊</span>
+                            <span class="shop-tag tianfuxingu miss">天府新谷</span>
+                            <span class="shop-tag desheng miss">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text"><span class="priority-m">中优</span>明确告知：简单布置免费/收费/带蛋糕是否收服务费。</span></td>
+                </tr>
+
+                <!-- 菜品 -->
+                <tr style="background:#fafafa;">
+                    <td colspan="3" style="font-weight:600;padding:10px 12px;color:#0f3460;">🍽️ 菜品与用餐</td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">是预制菜吗？味道怎么样？</span></td>
+                    <td>
+                        <span class="status-tag status-missing">缺失</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang miss">天廊</span>
+                            <span class="shop-tag tianfuxingu miss">天府新谷</span>
+                            <span class="shop-tag desheng miss">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text"><span class="priority-h">高优</span>已有用户提问且长期未回答，影响信任。<br>建议回答：现炒现做，非预制菜，所有菜品均为厨房当日新鲜制作。</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">有什么特色菜推荐？</span></td>
+                    <td>
+                        <span class="status-tag status-missing">缺失</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang miss">天廊</span>
+                            <span class="shop-tag tianfuxingu miss">天府新谷</span>
+                            <span class="shop-tag desheng miss">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text"><span class="priority-h">高优</span>补充招牌菜推荐：大师豆瓣鱼、擂椒肉、酥皮鸭等，标注点击率最高的几道。</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">菜品分量怎么样？</span></td>
+                    <td>
+                        <span class="status-tag status-existing">已有</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang ok">天廊</span>
+                            <span class="shop-tag tianfuxingu ok">天府新谷</span>
+                            <span class="shop-tag desheng ok">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text">已有回答"分量可以，大"。可保留。</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">有团购/套餐吗？怎么用？</span></td>
+                    <td>
+                        <span class="status-tag status-partial">部分有</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang ok">天廊</span>
+                            <span class="shop-tag tianfuxingu ok">天府新谷</span>
+                            <span class="shop-tag desheng ok">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text">现有回答只说"菜不够可加菜"。建议补充：套餐券可叠加使用/节假日通用情况。</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">大师豆瓣鱼刺多吗？</span></td>
+                    <td>
+                        <span class="status-tag status-existing">已有</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang ok">天廊</span>
+                            <span class="shop-tag tianfuxingu ok">天府新谷</span>
+                            <span class="shop-tag desheng ok">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text">已有回答：不多，可提前沟通。保留即可。</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">有素食/清真/忌口菜吗？</span></td>
+                    <td>
+                        <span class="status-tag status-missing">缺失</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang miss">天廊</span>
+                            <span class="shop-tag tianfuxingu miss">天府新谷</span>
+                            <span class="shop-tag desheng miss">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text"><span class="priority-l">低优</span>如有特殊需求可提前电话沟通，厨房可调整。</span></td>
+                </tr>
+
+                <!-- 酒水 -->
+                <tr style="background:#fafafa;">
+                    <td colspan="3" style="font-weight:600;padding:10px 12px;color:#0f3460;">🍷 酒水政策</td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">可以自带酒水吗？收开瓶费吗？</span></td>
+                    <td>
+                        <span class="status-tag status-improve">需完善</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang ok">天廊</span>
+                            <span class="shop-tag tianfuxingu ok">天府新谷</span>
+                            <span class="shop-tag desheng ok">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text">现有回答存在矛盾（多数说免费，有人反映被收费）。需官方统一口径后补充权威回答。</span></td>
+                </tr>
+
+                <!-- 营业时间 -->
+                <tr style="background:#fafafa;">
+                    <td colspan="3" style="font-weight:600;padding:10px 12px;color:#0f3460;">⏰ 营业时间 & 预订</td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">营业时间是几点到几点？</span></td>
+                    <td>
+                        <span class="status-tag status-missing">缺失</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang miss">天廊</span>
+                            <span class="shop-tag tianfuxingu miss">天府新谷</span>
+                            <span class="shop-tag desheng miss">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text"><span class="priority-h">高优</span>核心信息缺失。商家应及时补充：午市XX:XX-XX:XX，晚市XX:XX-XX:XX，Last order时间。</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">需要提前多久预订？怎么预订？</span></td>
+                    <td>
+                        <span class="status-tag status-existing">已有</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang ok">天廊</span>
+                            <span class="shop-tag tianfuxingu ok">天府新谷</span>
+                            <span class="shop-tag desheng ok">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text">已有回答"最多提前一周"。建议补充：各店预订电话单独列出。</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">用餐有时间限制吗？</span></td>
+                    <td>
+                        <span class="status-tag status-existing">已有</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang ok">天廊</span>
+                            <span class="shop-tag tianfuxingu ok">天府新谷</span>
+                            <span class="shop-tag desheng ok">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text">已有回答：不限时。保留即可。</span></td>
+                </tr>
+
+                <!-- 其他 -->
+                <tr style="background:#fafafa;">
+                    <td colspan="3" style="font-weight:600;padding:10px 12px;color:#0f3460;">📌 其他</td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">这家店和米其林有什么关系？</span></td>
+                    <td>
+                        <span class="status-tag status-improve">需完善</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang ok">天廊</span>
+                            <span class="shop-tag tianfuxingu ok">天府新谷</span>
+                            <span class="shop-tag desheng ok">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text">已有回答"不是米其林，接近"。建议官方明确回应：接近米其林水准/正在申请/参考米其林标准等。</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">可以送外卖/自提吗？</span></td>
+                    <td>
+                        <span class="status-tag status-missing">缺失</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang miss">天廊</span>
+                            <span class="shop-tag tianfuxingu miss">天府新谷</span>
+                            <span class="shop-tag desheng miss">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text"><span class="priority-m">中优</span>补充外卖平台名称或自提政策。</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">可以开发票吗？</span></td>
+                    <td>
+                        <span class="status-tag status-missing">缺失</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang miss">天廊</span>
+                            <span class="shop-tag tianfuxingu miss">天府新谷</span>
+                            <span class="shop-tag desheng miss">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text"><span class="priority-l">低优</span>商务客户刚需。补充：消费后可开具电子/纸质发票。</span></td>
+                </tr>
+                <tr>
+                    <td><span class="q-text">有包间低消吗？（具体问小包/中包/大包）</span></td>
+                    <td>
+                        <span class="status-tag status-improve">需完善</span>
+                        <div class="cell-stores">
+                            <span class="shop-tag tianlang ok">天廊</span>
+                            <span class="shop-tag tianfuxingu ok">天府新谷</span>
+                            <span class="shop-tag desheng ok">德商国际</span>
+                        </div>
+                    </td>
+                    <td><span class="note-text">多家用户反复问但回答不清晰。建议按包间大小分层回答，统一口径。</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- Part 3: Suggested New Q&A Items (Mandatory) -->
+    <!-- ============================================================ -->
+    <div class="section">
+        <div class="section-title">
+            <span class="icon">🆕</span> 三、建议新增的问答内容
+            <span class="tag">各店独立新增</span>
+        </div>
+        <p style="font-size:14px;color:#666;margin-bottom:16px;">
+            以下为现有问答中缺失、但顾客高频关注的项。建议各店独立添加，答案需结合本店实际情况。
+        </p>
+
+        <!-- 天廊店 -->
+        <h3 style="font-size:17px;color:#e91e63;margin-bottom:10px;">🟠 天廊店 · 专属新增项</h3>
+        <div class="suggest-block">
+            <div class="q">Q：开车去天廊店，车停哪里？坐几号电梯？</div>
+            <div class="a">A：停天廊广场地下停车场，坐 <strong>D1号电梯</strong> 上3楼，出电梯右手边即到观锦餐厅。凭消费小票可免费停车，具体时长请咨询前台。</div>
+            <div class="apply-to">📍 地址：大凉山路4号天廊广场3楼D102号</div>
+        </div>
+        <div class="suggest-block">
+            <div class="q">Q：天廊店有宝宝椅吗？</div>
+            <div class="a">A：有的，我们提供儿童座椅，带宝宝就餐很方便。数量有限，建议到店前电话告知，我们会提前准备。</div>
+        </div>
+        <div class="suggest-block">
+            <div class="q">Q：天廊店可以订婚宴/办小型婚礼吗？</div>
+            <div class="a">A：可以的。天廊店宴会厅可容纳8-10桌，环境雅致，适合小型订婚宴/回门宴/宝宝宴。具体方案建议拨打前台电话详谈，我们可根据需求提供布置。</div>
+        </div>
+
+        <!-- 天府新谷店 -->
+        <h3 style="font-size:17px;color:#2196f3;margin-bottom:10px;margin-top:24px;">🔵 天府新谷店 · 专属新增项</h3>
+        <div class="suggest-block">
+            <div class="q">Q：开车去天府新谷店，车停哪里？坐几号电梯？</div>
+            <div class="a">A：停天府新谷地下停车场（成汉南路入口进），找到 <strong>5栋1单元</strong> 电梯间，上4层出电梯即到观锦餐厅。如有疑问可致电前台指引。</div>
+            <div class="apply-to">📍 地址：成汉南路19号天府新谷5栋1单元4层</div>
+        </div>
+        <div class="suggest-block">
+            <div class="q">Q：天府新谷店有宝宝椅吗？</div>
+            <div class="a">A：有的，可提供宝宝椅。建议预订时备注需要宝宝椅，我们来提前安排。</div>
+        </div>
+        <div class="suggest-block">
+            <div class="q">Q：天府新谷店可以办订婚宴/生日宴吗？</div>
+            <div class="a">A：可以承接生日宴、订婚宴、宝宝宴等小型宴席。包间空间灵活，可提前沟通人数和预算，我们协助安排菜单和简单布置。</div>
+        </div>
+
+        <!-- 德商国际店 -->
+        <h3 style="font-size:17px;color:#4caf50;margin-bottom:10px;margin-top:24px;">🟢 德商国际店 · 专属新增项</h3>
+        <div class="suggest-block">
+            <div class="q">Q：开车去德商国际店，车停哪里？坐几号电梯？</div>
+            <div class="a">A：停德商国际 <strong>A座地下停车场</strong>，坐A座电梯上1层，出电梯后前行约20米即到103号观锦餐厅。凭消费小票可享免费停车，具体时长请咨询前台。</div>
+            <div class="apply-to">📍 地址：天府大道北段1480号德商国际A座1层103号</div>
+        </div>
+        <div class="suggest-block">
+            <div class="q">Q：德商国际店有宝宝椅吗？</div>
+            <div class="a">A：有的。带宝宝来用餐我们提供儿童座椅，预订时告知即可提前准备。</div>
+        </div>
+        <div class="suggest-block">
+            <div class="q">Q：德商国际店可以办订婚宴/商务宴请吗？</div>
+            <div class="a">A：非常适合。德商国际店评分4.8，是孵化园川菜热门第2名，包间私密性好，环境有格调。可承接商务宴请、小型订婚宴、公司聚餐等，具体方案请致电商家沟通。</div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- Part 4: Execution Checklist -->
+    <!-- ============================================================ -->
+    <div class="section">
+        <div class="section-title">
+            <span class="icon">📝</span> 四、执行清单 & 优先级
+            <span class="tag">按店区分</span>
+        </div>
+
+        <table class="qa-table">
+            <thead>
+                <tr>
+                    <th>优先级</th>
+                    <th>操作项</th>
+                    <th>适用门店</th>
+                    <th>说明</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><span class="priority-h">P0 急</span></td>
+                    <td>各店独立回答停车+电梯指引</td>
+                    <td>三家各自</td>
+                    <td>当前最大信息缺口</td>
+                </tr>
+                <tr>
+                    <td><span class="priority-h">P0 急</span></td>
+                    <td>回答"是预制菜吗"</td>
+                    <td>三家统一</td>
+                    <td>长期未回答，影响信任</td>
+                </tr>
+                <tr>
+                    <td><span class="priority-h">P0 急</span></td>
+                    <td>补充营业时间（午市/晚市）</td>
+                    <td>三家统一</td>
+                    <td>顾客必问基础信息</td>
+                </tr>
+                <tr>
+                    <td><span class="priority-h">P0 急</span></td>
+                    <td>补充招牌菜推荐</td>
+                    <td>三家统一</td>
+                    <td>引导点单，提升客单价</td>
+                </tr>
+                <tr>
+                    <td><span class="priority-h">P0 急</span></td>
+                    <td>回答"包间有KTV吗"</td>
+                    <td>三家统一</td>
+                    <td>已有用户提问等待回答</td>
+                </tr>
+                <tr>
+                    <td><span class="priority-m">P1 中</span></td>
+                    <td>补充宝宝椅信息</td>
+                    <td>三家统一</td>
+                    <td>家庭客高频需求</td>
+                </tr>
+                <tr>
+                    <td><span class="priority-m">P1 中</span></td>
+                    <td>补充婚宴/订婚宴承接信息</td>
+                    <td>三家统一</td>
+                    <td>衍生营收场景</td>
+                </tr>
+                <tr>
+                    <td><span class="priority-m">P1 中</span></td>
+                    <td>统一包间低消口径</td>
+                    <td>三家统一</td>
+                    <td>当前矛盾回答影响口碑</td>
+                </tr>
+                <tr>
+                    <td><span class="priority-m">P1 中</span></td>
+                    <td>统一酒水政策口径（开瓶费）</td>
+                    <td>三家统一</td>
+                    <td>当前矛盾回答需澄清</td>
+                </tr>
+                <tr>
+                    <td><span class="priority-m">P1 中</span></td>
+                    <td>补充包间独立卫生间信息</td>
+                    <td>三家统一</td>
+                    <td>宴请场景常问</td>
+                </tr>
+                <tr>
+                    <td><span class="priority-m">P1 中</span></td>
+                    <td>补充生日布置/收费细节</td>
+                    <td>三家统一</td>
+                    <td>有用户正等待回答</td>
+                </tr>
+                <tr>
+                    <td><span class="priority-m">P1 中</span></td>
+                    <td>回答"和米其林什么关系"</td>
+                    <td>三家统一</td>
+                    <td>已有用户提问</td>
+                </tr>
+                <tr>
+                    <td><span class="priority-l">P2 缓</span></td>
+                    <td>WiFi密码</td>
+                    <td>三家统一</td>
+                    <td>补充即可</td>
+                </tr>
+                <tr>
+                    <td><span class="priority-l">P2 缓</span></td>
+                    <td>吸烟区政策</td>
+                    <td>三家统一</td>
+                    <td>补充即可</td>
+                </tr>
+                <tr>
+                    <td><span class="priority-l">P2 缓</span></td>
+                    <td>外卖/自提服务</td>
+                    <td>各家分别</td>
+                    <td>如有则补充</td>
+                </tr>
+                <tr>
+                    <td><span class="priority-l">P2 缓</span></td>
+                    <td>发票开具</td>
+                    <td>三家统一</td>
+                    <td>商务客户补充</td>
+                </tr>
+                <tr>
+                    <td><span class="priority-l">P2 缓</span></td>
+                    <td>最近地铁站指引</td>
+                    <td>各家分别</td>
+                    <td>公共交通选项</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- Part 5: About Images -->
+    <!-- ============================================================ -->
+    <div class="section" style="background: linear-gradient(135deg, #fff7e6 0%, #fff 100%);border:1px solid #ffe0b2;">
+        <div class="section-title">
+            <span class="icon">📸</span> 五、图片提供需求
+        </div>
+        <p style="font-size:14px;color:#555;margin-bottom:12px;">
+            以下问题最好配上图片回答（大众点评支持图文回答，带图回答更容易被系统推荐为优质回答）：
+        </p>
+        <ol style="padding-left:20px;font-size:14px;color:#555;line-height:1.8;">
+            <li><strong>停车路线指引图</strong> — 从停车场入口到电梯再到餐厅门的实拍路径，标注关键转弯点（每店1-2张）</li>
+            <li><strong>电梯编号实拍</strong> — 天廊D1电梯、天府新谷5栋1单元电梯、德商国际A座电梯的照片，标注楼层</li>
+            <li><strong>宝宝椅实拍</strong> — 门店宝宝椅的样子和使用场景（让带娃家长放心）</li>
+            <li><strong>包间环境图</strong> — 大包全景、小包雅间（展示宴请/婚宴潜力）</li>
+            <li><strong>婚宴/生日布置案例</strong> — 如有过布置经验，留存照片作为回答配图</li>
+            <li><strong>招牌菜特写</strong> — 大师豆瓣鱼、酥皮鸭等点击率最高的菜品（回答"有什么推荐菜"时配图）</li>
+        </ol>
+        <p style="font-size:13px;color:#999;margin-top:10px;">
+            💡 提示：大众点评的回答若有配图，排名和曝光量会显著高于纯文字回答。
+        </p>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        观锦餐厅 · 成都弯道超车文化传媒有限公司 ｜ 运营优化方案 ｜ 2026.05
+    </div>
+
+</div>
+</body>
+</html>
